@@ -1,0 +1,3546 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "DossierData Accelerate API",
+    "version": "2026.12.09-7f2c0412d6",
+    "description": "Endpoints DossierData exposes to Accelerate. Tenant endpoints are served from the customer subdomain, management endpoints from the main domain; each operation names the host it belongs to. Authentication is OAuth client_credentials and every endpoint states the scopes its token has to carry."
+  },
+  "servers": [
+    {
+      "url": "https://{subdomain}.ddat.nl",
+      "description": "Tenant",
+      "variables": {
+        "subdomain": {
+          "default": "example"
+        }
+      }
+    },
+    {
+      "url": "https://ddat.nl",
+      "description": "Management"
+    }
+  ],
+  "security": [
+    {
+      "oauth2": []
+    }
+  ],
+  "paths": {
+    "/api/v1/accelerate/dossiers": {
+      "put": {
+        "operationId": "v1.accelerate.dossiers.upsert",
+        "description": "Idempotent on the Accelerate ids, so a retry is always safe. The response mirrors the request\nand carries our id per object; `data.dossierdata_customer_id` goes into the SSO JWT that opens\nthe customer afterwards.",
+        "summary": "Upsert an Accelerate dossier with its persons, addresses, policies and damages",
+        "tags": [
+          "DossierUpsert"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DossierUpsertRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "accelerate_id": {
+                          "type": "string"
+                        },
+                        "dossierdata_id": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "dossierdata_customer_id": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "result": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "persons": {
+                          "type": "array",
+                          "items": {}
+                        },
+                        "policies": {
+                          "type": "array",
+                          "items": {}
+                        }
+                      },
+                      "required": [
+                        "accelerate_id",
+                        "dossierdata_id",
+                        "dossierdata_customer_id",
+                        "result",
+                        "persons",
+                        "policies"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "warnings": {
+                          "type": "array",
+                          "items": {}
+                        }
+                      },
+                      "required": [
+                        "warnings"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationException"
+          },
+          "403": {
+            "$ref": "#/components/responses/AuthorizationException"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "accelerate_dossier:push"
+            ]
+          }
+        ]
+      },
+      "servers": [
+        {
+          "url": "https://{subdomain}.ddat.nl",
+          "description": "Tenant",
+          "variables": {
+            "subdomain": {
+              "default": "example"
+            }
+          }
+        }
+      ]
+    },
+    "/api/v1/accelerate/auth/jwt": {
+      "get": {
+        "operationId": "v1.accelerate.accelerate.auth.jwt",
+        "description": "Accelerate redirects here with a JWT it signed; we verify it, create an authenticated session\nfor the connected user and send them to the page of the token's redirect target, or the dashboard.",
+        "summary": "Browser SSO endpoint",
+        "tags": [
+          "Sso"
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "description": "Always false. Present so a client can branch on the envelope alone.",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "integer",
+                          "description": "Repeats the HTTP status code, except on a validation failure raised by the framework, where it is 0.",
+                          "enum": [
+                            401
+                          ]
+                        },
+                        "message": {
+                          "type": "string",
+                          "description": "Human readable description of the failure. Intended for logs and support, not for matching on: the wording is not part of the contract and is partly localised."
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          }
+        ]
+      },
+      "servers": [
+        {
+          "url": "https://{subdomain}.ddat.nl",
+          "description": "Tenant",
+          "variables": {
+            "subdomain": {
+              "default": "example"
+            }
+          }
+        }
+      ]
+    },
+    "/api/v1/accelerate/auth/jwt/validate": {
+      "post": {
+        "operationId": "v1.accelerate.auth.jwt.validate",
+        "description": "Accelerate calls this server-to-server (client_credentials grant, sso_token:validate scope)\nwith the JWT it is about to redirect a user with, so a token that would fail the login can be\ncaught before the user is sent over.\n\nValidation does not consume the token's jti; the subsequent login still accepts the token.\n\nThe HTTP status describes the request (auth, validation); the token verdict is always a 200\nwith a `valid` boolean. The rejection reason stays internal: the service logs it, the partner\nonly learns valid=false, mirroring the login endpoint's bare 401.",
+        "summary": "Pre-flight check for the browser SSO endpoint",
+        "tags": [
+          "SsoToken"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidateSsoTokenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "valid": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "valid"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationException"
+          },
+          "403": {
+            "$ref": "#/components/responses/AuthorizationException"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "sso_token:validate"
+            ]
+          }
+        ]
+      },
+      "servers": [
+        {
+          "url": "https://{subdomain}.ddat.nl",
+          "description": "Tenant",
+          "variables": {
+            "subdomain": {
+              "default": "example"
+            }
+          }
+        }
+      ]
+    },
+    "/management_api/v1/tenant/accelerate/connect": {
+      "post": {
+        "operationId": "management_api.management_api.tenant.accelerate.connect",
+        "description": "Consumes a single-use connection code that a DossierData administrator generated in their own\nenvironment and binds the Accelerate tenant to the organisation that code belongs to. The\ncode decides which organisation is connected, which is why the call names none and runs on\nthe management API rather than on a tenant host.\n\nIdempotent: re-sending a consumed code for the same `accelerate_tenant_uri` returns the binding that\nalready exists rather than failing. An organisation that is already connected to a different\nAccelerate tenant is refused with a conflict; environments with rebinding enabled\n(test/staging) replace the binding instead. An Accelerate tenant that is connected to another\norganisation is always refused.",
+        "summary": "Connect an Accelerate tenant to an existing DossierData organisation",
+        "tags": [
+          "TenantConnect"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenantConnectRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "dossierdata_tenant_id": {
+                          "type": "string",
+                          "examples": [
+                            "JEXnGy2mp8O9KZ2d"
+                          ]
+                        },
+                        "accelerate_tenant_uri": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "examples": [
+                            "https://accelerate.nl/tenants/44995"
+                          ]
+                        },
+                        "subdomain": {
+                          "type": "string",
+                          "examples": [
+                            "accelerate"
+                          ]
+                        },
+                        "accelerate_domain": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "examples": [
+                            "upcoming"
+                          ]
+                        },
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "examples": [
+                            "Accelerate"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "dossierdata_tenant_id",
+                        "accelerate_tenant_uri",
+                        "subdomain",
+                        "accelerate_domain",
+                        "name"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "De organisatie of de Accelerate-tenant is al gekoppeld.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "De verbindingscode is onbekend, verlopen of al gebruikt. Dit is geen autorisatiefout, ondanks de statuscode.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "const": "invalid_code"
+                        },
+                        "message": {
+                          "type": "string",
+                          "const": "The connection code is invalid, expired, or already used."
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationException"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationException"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "management",
+              "tenant:connect"
+            ]
+          }
+        ]
+      },
+      "servers": [
+        {
+          "url": "https://ddat.nl",
+          "description": "Management"
+        }
+      ]
+    },
+    "/management_api/v1/tenant/accelerate/lookup": {
+      "post": {
+        "operationId": "management_api.management_api.tenant.accelerate.lookup",
+        "description": "Answers whether the organisation is known and how it is connected, and nothing beyond that.\nIts name, subdomain and id are deliberately never returned and the endpoint is rate limited\nper OAuth client, so it cannot be used to enumerate customers.\n\nUse it to choose between connecting an existing organisation\n(`POST tenant/accelerate/connect`) and requesting a new one\n(`POST tenant/accelerate/provisioning_requests`).",
+        "summary": "Check whether DossierData already knows an organisation",
+        "tags": [
+          "TenantLookup"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenantLookupRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "found": {
+                          "type": "boolean"
+                        },
+                        "connection_state": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "found",
+                        "connection_state"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationException"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationException"
+          },
+          "403": {
+            "$ref": "#/components/responses/AuthorizationException"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "management",
+              "tenant:provision"
+            ]
+          }
+        ]
+      },
+      "servers": [
+        {
+          "url": "https://ddat.nl",
+          "description": "Management"
+        }
+      ]
+    },
+    "/management_api/v1/tenant/accelerate/provisioning_requests": {
+      "post": {
+        "operationId": "management_api.management_api.tenant.accelerate.provisioning-requests.store",
+        "description": "In automatic mode the request is approved on arrival and the tenant creation is queued right\naway; in approval mode it waits for a DossierData reviewer. Either way the answer is 202 with\nthe request as it stands, because the organisation itself is built in the background.\n\nIdempotent on `accelerate_tenant_uri`: while a request for that Accelerate tenant is in flight, a\nreplay answers 200 with the stored request, because nothing was created on that call. Poll\n`GET provisioning_requests/{id}` for the outcome; `estimated_duration_seconds` says how long\nthat is expected to take.",
+        "summary": "Request a new DossierData organisation",
+        "tags": [
+          "TenantProvisioning"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreTenantProvisioningRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A fresh request was accepted for provisioning (202), whether it went straight through in\nautomatic mode or parked for review; a replay returns the stored request as it is (200),\nbecause nothing was created on this call.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationException"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationException"
+          },
+          "403": {
+            "$ref": "#/components/responses/AuthorizationException"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "management",
+              "tenant:provision"
+            ]
+          }
+        ]
+      },
+      "servers": [
+        {
+          "url": "https://ddat.nl",
+          "description": "Management"
+        }
+      ],
+      "get": {
+        "operationId": "management_api.management_api.tenant.accelerate.provisioning-requests.index",
+        "description": "Newest first, optionally narrowed with a `status` query parameter; leave it off to get\neverything.\n\nInternal endpoint. It demands `tenant:provision_review` on top of the management scope, and\nthat scope is never issued to the Accelerate client: a partner that can file a request must\nnot be able to read the queue or release its own request.",
+        "summary": "List tenant provisioning requests for review",
+        "tags": [
+          "TenantProvisioning"
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "request_id": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "estimated_duration_seconds": {
+                            "type": "integer",
+                            "description": "How long Accelerate should wait before polling again. A configured hint, not a\nmeasurement: the real duration depends on database creation, migrations and cluster\nreadiness."
+                          },
+                          "result": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "dossierdata_tenant_id": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "subdomain": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "uri": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Forced to the production form: the partner needs the public address of the new\nenvironment, not the port a local or staging request happened to come in on."
+                              },
+                              "dossierdata_user_id": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "hdn": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "configured": {
+                                        "type": "boolean"
+                                      },
+                                      "node_number": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "verified": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "required": [
+                                      "configured",
+                                      "node_number",
+                                      "verified"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "configured": {
+                                        "type": "boolean"
+                                      },
+                                      "node_number": {
+                                        "type": "null"
+                                      },
+                                      "verified": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "required": [
+                                      "configured",
+                                      "node_number",
+                                      "verified"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "users": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "acc_user_id": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "email": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "dossierdata_user_id": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "status": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "reason": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "acc_user_id",
+                                    "email",
+                                    "dossierdata_user_id",
+                                    "status",
+                                    "reason"
+                                  ]
+                                }
+                              },
+                              "warnings": {
+                                "type": "array",
+                                "description": "Always present, even when empty, so Accelerate can loop over it unconditionally.",
+                                "items": {}
+                              }
+                            },
+                            "required": [
+                              "dossierdata_tenant_id",
+                              "subdomain",
+                              "uri",
+                              "dossierdata_user_id",
+                              "hdn",
+                              "users",
+                              "warnings"
+                            ]
+                          },
+                          "error": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "code": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "message": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "code",
+                                  "message"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "code": {
+                                    "type": "string",
+                                    "const": "rejected"
+                                  },
+                                  "message": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "code",
+                                  "message"
+                                ]
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "request_id",
+                          "status",
+                          "estimated_duration_seconds",
+                          "result",
+                          "error"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationException"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "management",
+              "tenant:provision_review"
+            ]
+          }
+        ]
+      }
+    },
+    "/management_api/v1/tenant/accelerate/provisioning_requests/{id}": {
+      "get": {
+        "operationId": "management_api.management_api.tenant.accelerate.provisioning-requests.show",
+        "description": "Returns the request as it currently stands, so one that is still queued or waiting for review\ncan be polled until it reports a final status. The id is the one the request was filed under.",
+        "summary": "Read a tenant provisioning request",
+        "tags": [
+          "TenantProvisioning"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "request_id": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "estimated_duration_seconds": {
+                          "type": "integer",
+                          "description": "How long Accelerate should wait before polling again. A configured hint, not a\nmeasurement: the real duration depends on database creation, migrations and cluster\nreadiness."
+                        },
+                        "result": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "dossierdata_tenant_id": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "subdomain": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "uri": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "Forced to the production form: the partner needs the public address of the new\nenvironment, not the port a local or staging request happened to come in on."
+                            },
+                            "dossierdata_user_id": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "hdn": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "configured": {
+                                      "type": "boolean"
+                                    },
+                                    "node_number": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "verified": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "configured",
+                                    "node_number",
+                                    "verified"
+                                  ]
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "configured": {
+                                      "type": "boolean"
+                                    },
+                                    "node_number": {
+                                      "type": "null"
+                                    },
+                                    "verified": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "configured",
+                                    "node_number",
+                                    "verified"
+                                  ]
+                                }
+                              ]
+                            },
+                            "users": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "acc_user_id": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  },
+                                  "email": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "dossierdata_user_id": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "status": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "reason": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "acc_user_id",
+                                  "email",
+                                  "dossierdata_user_id",
+                                  "status",
+                                  "reason"
+                                ]
+                              }
+                            },
+                            "warnings": {
+                              "type": "array",
+                              "description": "Always present, even when empty, so Accelerate can loop over it unconditionally.",
+                              "items": {}
+                            }
+                          },
+                          "required": [
+                            "dossierdata_tenant_id",
+                            "subdomain",
+                            "uri",
+                            "dossierdata_user_id",
+                            "hdn",
+                            "users",
+                            "warnings"
+                          ]
+                        },
+                        "error": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "message": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "message"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "const": "rejected"
+                                },
+                                "message": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "message"
+                              ]
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "request_id",
+                        "status",
+                        "estimated_duration_seconds",
+                        "result",
+                        "error"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/ModelNotFoundException"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationException"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "management",
+              "tenant:provision"
+            ]
+          }
+        ]
+      },
+      "servers": [
+        {
+          "url": "https://ddat.nl",
+          "description": "Management"
+        }
+      ]
+    },
+    "/management_api/v1/tenant/accelerate/provisioning_requests/{id}/approve": {
+      "post": {
+        "operationId": "management_api.management_api.tenant.accelerate.provisioning-requests.approve",
+        "description": "Fixes the definitive subdomain, records the reviewer and queues the tenant creation. Supply\n`subdomain` to pick one by hand, or leave it out to claim the request's Accelerate domain.\nThe explicit value is how a request is released when automatic mode filed it but the domain\nitself was not claimable.\n\nAnswers 202: the organisation is built by the queued job, not during this call.\n\nInternal endpoint, gated on `tenant:provision_review`, which the Accelerate client is never\nissued.",
+        "summary": "Approve a tenant provisioning request",
+        "tags": [
+          "TenantProvisioning"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveTenantProvisioningRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted, not created: the tenant itself is built by the queued job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "request_id": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "estimated_duration_seconds": {
+                          "type": "integer",
+                          "description": "How long Accelerate should wait before polling again. A configured hint, not a\nmeasurement: the real duration depends on database creation, migrations and cluster\nreadiness."
+                        },
+                        "result": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "dossierdata_tenant_id": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "subdomain": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "uri": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "Forced to the production form: the partner needs the public address of the new\nenvironment, not the port a local or staging request happened to come in on."
+                            },
+                            "dossierdata_user_id": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "hdn": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "configured": {
+                                      "type": "boolean"
+                                    },
+                                    "node_number": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "verified": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "configured",
+                                    "node_number",
+                                    "verified"
+                                  ]
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "configured": {
+                                      "type": "boolean"
+                                    },
+                                    "node_number": {
+                                      "type": "null"
+                                    },
+                                    "verified": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "configured",
+                                    "node_number",
+                                    "verified"
+                                  ]
+                                }
+                              ]
+                            },
+                            "users": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "acc_user_id": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  },
+                                  "email": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "dossierdata_user_id": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "status": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "reason": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "acc_user_id",
+                                  "email",
+                                  "dossierdata_user_id",
+                                  "status",
+                                  "reason"
+                                ]
+                              }
+                            },
+                            "warnings": {
+                              "type": "array",
+                              "description": "Always present, even when empty, so Accelerate can loop over it unconditionally.",
+                              "items": {}
+                            }
+                          },
+                          "required": [
+                            "dossierdata_tenant_id",
+                            "subdomain",
+                            "uri",
+                            "dossierdata_user_id",
+                            "hdn",
+                            "users",
+                            "warnings"
+                          ]
+                        },
+                        "error": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "message": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "message"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "const": "rejected"
+                                },
+                                "message": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "message"
+                              ]
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "request_id",
+                        "status",
+                        "estimated_duration_seconds",
+                        "result",
+                        "error"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/ModelNotFoundException"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationException"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationException"
+          },
+          "403": {
+            "$ref": "#/components/responses/AuthorizationException"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "management",
+              "tenant:provision_review"
+            ]
+          }
+        ]
+      },
+      "servers": [
+        {
+          "url": "https://ddat.nl",
+          "description": "Management"
+        }
+      ]
+    },
+    "/management_api/v1/tenant/accelerate/provisioning_requests/{id}/reject": {
+      "post": {
+        "operationId": "management_api.management_api.tenant.accelerate.provisioning-requests.reject",
+        "description": "Records the reason and the reviewer and reports the rejection back to Accelerate. The reason\ntravels with that notification, so write it for the partner rather than for the backoffice.\n\nInternal endpoint, gated on `tenant:provision_review`, which the Accelerate client is never\nissued.",
+        "summary": "Reject a tenant provisioning request",
+        "tags": [
+          "TenantProvisioning"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectTenantProvisioningRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "request_id": {
+                              "type": "string"
+                            },
+                            "status": {
+                              "type": "string"
+                            },
+                            "estimated_duration_seconds": {
+                              "type": "integer",
+                              "description": "How long Accelerate should wait before polling again. A configured hint, not a\nmeasurement: the real duration depends on database creation, migrations and cluster\nreadiness."
+                            },
+                            "result": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "dossierdata_tenant_id": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "subdomain": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "uri": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "description": "Forced to the production form: the partner needs the public address of the new\nenvironment, not the port a local or staging request happened to come in on."
+                                },
+                                "dossierdata_user_id": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "hdn": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "configured": {
+                                          "type": "boolean"
+                                        },
+                                        "node_number": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "verified": {
+                                          "type": "boolean"
+                                        }
+                                      },
+                                      "required": [
+                                        "configured",
+                                        "node_number",
+                                        "verified"
+                                      ]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "configured": {
+                                          "type": "boolean"
+                                        },
+                                        "node_number": {
+                                          "type": "null"
+                                        },
+                                        "verified": {
+                                          "type": "boolean"
+                                        }
+                                      },
+                                      "required": [
+                                        "configured",
+                                        "node_number",
+                                        "verified"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                "users": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "acc_user_id": {
+                                        "type": [
+                                          "integer",
+                                          "null"
+                                        ]
+                                      },
+                                      "email": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "dossierdata_user_id": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "status": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "reason": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "acc_user_id",
+                                      "email",
+                                      "dossierdata_user_id",
+                                      "status",
+                                      "reason"
+                                    ]
+                                  }
+                                },
+                                "warnings": {
+                                  "type": "array",
+                                  "description": "Always present, even when empty, so Accelerate can loop over it unconditionally.",
+                                  "items": {}
+                                }
+                              },
+                              "required": [
+                                "dossierdata_tenant_id",
+                                "subdomain",
+                                "uri",
+                                "dossierdata_user_id",
+                                "hdn",
+                                "users",
+                                "warnings"
+                              ]
+                            },
+                            "error": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "code": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "message": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "code",
+                                    "message"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "code": {
+                                      "type": "string",
+                                      "const": "rejected"
+                                    },
+                                    "message": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "code",
+                                    "message"
+                                  ]
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "request_id",
+                            "status",
+                            "estimated_duration_seconds",
+                            "result",
+                            "error"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/ModelNotFoundException"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationException"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationException"
+          },
+          "403": {
+            "$ref": "#/components/responses/AuthorizationException"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "management",
+              "tenant:provision_review"
+            ]
+          }
+        ]
+      },
+      "servers": [
+        {
+          "url": "https://ddat.nl",
+          "description": "Management"
+        }
+      ]
+    },
+    "/api/v1/accelerate/user/connect": {
+      "post": {
+        "operationId": "v1.accelerate.user.connect",
+        "description": "Consumes a single-use connection code and binds the Accelerate user to the DossierData user\nthe code was generated for. The code decides which user is connected, so the request carries\nno DossierData identity of its own.\n\nIdempotent: re-sending a consumed code for the same `acc_user_id` returns the binding that\nalready exists rather than failing.",
+        "summary": "Connect an Accelerate user to an existing DossierData user",
+        "tags": [
+          "UserConnect"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserConnectRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "dossierdata_user_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "acc_user_id": {
+                          "type": "integer"
+                        },
+                        "email": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "dossierdata_user_id",
+                        "acc_user_id",
+                        "email"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/AuthorizationException"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationException"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "user:connect"
+            ]
+          }
+        ]
+      },
+      "servers": [
+        {
+          "url": "https://{subdomain}.ddat.nl",
+          "description": "Tenant",
+          "variables": {
+            "subdomain": {
+              "default": "example"
+            }
+          }
+        }
+      ]
+    },
+    "/api/v1/accelerate/user/connect_request": {
+      "post": {
+        "operationId": "v1.accelerate.user.connect-request",
+        "description": "Mails a self-connect invitation to the user matching the email address, but only when that\nuser exists, is active and is not already connected. The mail always goes to the address\nDossierData holds, never to the address in the request.\n\nThe answer is always 202 with status `invitation_sent`, whichever of those conditions\napplied, so the endpoint cannot be used to find out which addresses belong to a DossierData\nuser. Nothing is recorded and repeating the call is harmless.",
+        "summary": "Invite an existing DossierData user to connect their own account",
+        "tags": [
+          "UserConnectRequest"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserConnectRequestRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Always 202 regardless of whether a matching user existed: the uniform response prevents\nthe partner from enumerating which email addresses map to a DossierData user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "const": "invitation_sent"
+                        }
+                      },
+                      "required": [
+                        "status"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationException"
+          },
+          "403": {
+            "$ref": "#/components/responses/AuthorizationException"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "user:provision"
+            ]
+          }
+        ]
+      },
+      "servers": [
+        {
+          "url": "https://{subdomain}.ddat.nl",
+          "description": "Tenant",
+          "variables": {
+            "subdomain": {
+              "default": "example"
+            }
+          }
+        }
+      ]
+    },
+    "/api/v1/accelerate/user/deprovision": {
+      "post": {
+        "operationId": "v1.accelerate.user.deprovision",
+        "description": "Access is revoked immediately and the binding is removed, so the same `acc_user_id` can be\nconnected to a DossierData user again later.\n\nA clean deactivation answers 200. When the user still holds outstanding responsibilities the\nanswer is 202 with status `pending_handover` and the open-item counts, which is a signal that\na person still has to take that work over; access is revoked either way.",
+        "summary": "Deprovision the DossierData user connected to an Accelerate user",
+        "tags": [
+          "UserDeprovision"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserDeprovisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationException"
+          },
+          "403": {
+            "$ref": "#/components/responses/AuthorizationException"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "user:provision"
+            ]
+          }
+        ]
+      },
+      "servers": [
+        {
+          "url": "https://{subdomain}.ddat.nl",
+          "description": "Tenant",
+          "variables": {
+            "subdomain": {
+              "default": "example"
+            }
+          }
+        }
+      ]
+    },
+    "/api/v1/accelerate/user/lookup": {
+      "post": {
+        "operationId": "v1.accelerate.user.lookup",
+        "description": "Answers whether a user was found and, if so, whether that user is active and already\nconnected to Accelerate. The internal user id is deliberately never returned and the endpoint\nis rate limited per OAuth client, so it cannot be used to enumerate the user base.\n\nUse it to choose between inviting the existing user to connect their own account\n(`POST user/connect_request`) and provisioning a new one (`POST user/provisioning_requests`).",
+        "summary": "Check whether a DossierData user exists for an email address",
+        "tags": [
+          "UserLookup"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserLookupRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "found": {
+                          "type": "boolean"
+                        },
+                        "connected": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "active": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "found",
+                        "connected",
+                        "active"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationException"
+          },
+          "403": {
+            "$ref": "#/components/responses/AuthorizationException"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "user:provision"
+            ]
+          }
+        ]
+      },
+      "servers": [
+        {
+          "url": "https://{subdomain}.ddat.nl",
+          "description": "Tenant",
+          "variables": {
+            "subdomain": {
+              "default": "example"
+            }
+          }
+        }
+      ]
+    },
+    "/api/v1/accelerate/user/provisioning_requests": {
+      "post": {
+        "operationId": "v1.accelerate.user.provisioning-requests.store",
+        "description": "In automatic mode the account is created and bound to the Accelerate user straight away and\nthe answer is 201. In approval mode, or once the tenant's automatic cap is reached, the\nrequest is parked for review and the answer is 202.\n\nIdempotent on `acc_user_id`: while a request for that Accelerate user is in flight or already\ncompleted, a replay answers 200 with the stored request instead of creating a second account.\nPoll `GET user/provisioning_requests/{id}` for the outcome.",
+        "summary": "Request a new DossierData user",
+        "tags": [
+          "UserProvisioning"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreUserProvisioningRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationException"
+          },
+          "403": {
+            "$ref": "#/components/responses/AuthorizationException"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "user:provision"
+            ]
+          }
+        ]
+      },
+      "servers": [
+        {
+          "url": "https://{subdomain}.ddat.nl",
+          "description": "Tenant",
+          "variables": {
+            "subdomain": {
+              "default": "example"
+            }
+          }
+        }
+      ]
+    },
+    "/api/v1/accelerate/user/provisioning_requests/{id}": {
+      "get": {
+        "operationId": "v1.accelerate.user.provisioning-requests.show",
+        "description": "Returns the request as it currently stands, so one that was parked for review can be polled\nuntil it reports a final status. The id is the one the request was filed under.",
+        "summary": "Read a user provisioning request",
+        "tags": [
+          "UserProvisioning"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "request_id": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "result": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "dossierdata_user_id": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "email": {
+                              "type": "string"
+                            },
+                            "acc_user_id": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "dossierdata_user_id",
+                            "email",
+                            "acc_user_id"
+                          ]
+                        },
+                        "error": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "code": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "message": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "message"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "request_id",
+                        "status",
+                        "result",
+                        "error"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/ModelNotFoundException"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "user:provision"
+            ]
+          }
+        ]
+      },
+      "servers": [
+        {
+          "url": "https://{subdomain}.ddat.nl",
+          "description": "Tenant",
+          "variables": {
+            "subdomain": {
+              "default": "example"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "oauth2": {
+        "type": "oauth2",
+        "description": "OAuth2 access token issued by the DossierData authorization server, sent as a bearer token.",
+        "flows": {
+          "clientCredentials": {
+            "tokenUrl": "/api/v1/oauth/access_token",
+            "scopes": {
+              "tenant:connect": "Accelerate-tenant koppelen aan een bestaande organisatie",
+              "tenant:provision": "Nieuwe omgeving aanvragen en de status daarvan volgen",
+              "tenant:provision_review": "Aanvragen voor nieuwe omgevingen beoordelen, goedkeuren en afwijzen",
+              "user:connect": "Accelerate-gebruiker koppelen aan een bestaand account",
+              "user:provision": "Gebruikers opzoeken, uitnodigen, aanmaken en verwijderen",
+              "sso_token:validate": "SSO-token vooraf controleren zonder het te verbruiken",
+              "accelerate_dossier:push": "Accelerate dossier push",
+              "management": "Toegang tot de management-API"
+            }
+          },
+          "authorizationCode": {
+            "authorizationUrl": "/api/v1/oauth/authorize",
+            "tokenUrl": "/api/v1/oauth/access_token",
+            "scopes": {
+              "tenant:connect": "Accelerate-tenant koppelen aan een bestaande organisatie",
+              "tenant:provision": "Nieuwe omgeving aanvragen en de status daarvan volgen",
+              "tenant:provision_review": "Aanvragen voor nieuwe omgevingen beoordelen, goedkeuren en afwijzen",
+              "user:connect": "Accelerate-gebruiker koppelen aan een bestaand account",
+              "user:provision": "Gebruikers opzoeken, uitnodigen, aanmaken en verwijderen",
+              "sso_token:validate": "SSO-token vooraf controleren zonder het te verbruiken",
+              "accelerate_dossier:push": "Accelerate dossier push",
+              "management": "Toegang tot de management-API"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "ApproveTenantProvisioningRequest": {
+        "type": "object",
+        "description": "Validates an internal approval of a tenant provisioning request. The subdomain is optional: when\nit is omitted the service claims the request's Accelerate domain, and an explicit value is the\nreviewer's override for a domain that could not be claimed. Two to eighteen alphanumeric\ncharacters, the same bounds SubdomainService applies; a supplied value still runs through the\nsame claim so it is normalised and checked against reserved and taken subdomains.",
+        "properties": {
+          "subdomain": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[A-Za-z0-9]+$",
+            "minLength": 2,
+            "maxLength": 18
+          }
+        },
+        "title": "ApproveTenantProvisioningRequest"
+      },
+      "DossierUpsertRequest": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "dossier": {
+                "type": "object",
+                "properties": {
+                  "accelerate_id": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "dossierdata_id": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "dossier_code": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 2,
+                    "maxLength": 50
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?$"
+                  }
+                },
+                "required": [
+                  "accelerate_id",
+                  "created_at"
+                ]
+              },
+              "persons": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "accelerate_id": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "dossierdata_id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "role": {
+                      "type": "string",
+                      "description": "| |\n|---|\n| `applicant` <br/> APPLICANT |\n| `partner` <br/> PARTNER |\n| `child` <br/> CHILD |",
+                      "enum": [
+                        "applicant",
+                        "partner",
+                        "child"
+                      ],
+                      "x-enumNames": [
+                        "APPLICANT",
+                        "PARTNER",
+                        "CHILD"
+                      ]
+                    },
+                    "initials": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "maxLength": 45
+                    },
+                    "firstname": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "maxLength": 191
+                    },
+                    "firstnames_all": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "maxLength": 191
+                    },
+                    "preposition": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "maxLength": 45
+                    },
+                    "surname": {
+                      "type": "string",
+                      "maxLength": 191
+                    },
+                    "preposition_birth": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "maxLength": 191
+                    },
+                    "surname_birth": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "maxLength": 191
+                    },
+                    "sex": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "| |\n|---|\n| `unknown` <br/> UNKNOWN |\n| `male` <br/> MALE |\n| `female` <br/> FEMALE |\n| `x` <br/> X |",
+                      "enum": [
+                        "unknown",
+                        "male",
+                        "female",
+                        "x",
+                        null
+                      ],
+                      "x-enumNames": [
+                        "UNKNOWN",
+                        "MALE",
+                        "FEMALE",
+                        "X"
+                      ]
+                    },
+                    "date_of_birth": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?)?$"
+                    },
+                    "place_of_birth": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "maxLength": 191
+                    },
+                    "country_of_birth": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^[A-Z]{2}$"
+                    },
+                    "nationality": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^[A-Z]{2}$"
+                    },
+                    "is_deceased": {
+                      "type": "boolean"
+                    },
+                    "date_of_death": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?)?$"
+                    },
+                    "email": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "email",
+                      "maxLength": 191
+                    },
+                    "email2": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "email",
+                      "maxLength": 45
+                    },
+                    "phone_mobile": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "maxLength": 45
+                    },
+                    "phone_home": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "maxLength": 45
+                    },
+                    "phone_work": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "maxLength": 45
+                    },
+                    "address": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "street": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "maxLength": 255
+                        },
+                        "housenumber": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "maxLength": 20
+                        },
+                        "housenumber_addition": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "maxLength": 20
+                        },
+                        "postcode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "maxLength": 20
+                        },
+                        "place_of_residence": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "maxLength": 255
+                        },
+                        "country": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "pattern": "^[A-Z]{2}$"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "accelerate_id",
+                    "role",
+                    "surname",
+                    "date_of_birth",
+                    "is_deceased"
+                  ]
+                },
+                "minItems": 1
+              },
+              "policies": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "accelerate_id": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "dossierdata_id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "accelerate_product_id": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "holder_person_ids": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      }
+                    },
+                    "insurer": {
+                      "type": "object",
+                      "properties": {
+                        "accelerate_id": {
+                          "type": "string",
+                          "maxLength": 64
+                        },
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "maxLength": 255
+                        },
+                        "hdn_receiver_code": {
+                          "type": "string",
+                          "maxLength": 50
+                        }
+                      },
+                      "required": [
+                        "accelerate_id",
+                        "hdn_receiver_code"
+                      ]
+                    },
+                    "policy_number": {
+                      "type": "string",
+                      "maxLength": 191
+                    },
+                    "branche_code": {
+                      "type": "string",
+                      "pattern": "^[0-9]{3}$"
+                    },
+                    "date_start": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?)?$"
+                    },
+                    "date_end": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?)?$"
+                    },
+                    "date_requested": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?)?$"
+                    },
+                    "date_policy_received": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?)?$"
+                    },
+                    "is_pledged": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    },
+                    "state_code": {
+                      "type": "string",
+                      "description": "| |\n|---|\n| `pending` <br/> PENDING |\n| `in_force` <br/> IN_FORCE |\n| `lapsed` <br/> LAPSED |",
+                      "enum": [
+                        "pending",
+                        "in_force",
+                        "lapsed"
+                      ],
+                      "x-enumNames": [
+                        "PENDING",
+                        "IN_FORCE",
+                        "LAPSED"
+                      ]
+                    },
+                    "description": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "covers": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "insured_person_id": {
+                            "type": "string",
+                            "enum": [
+                              ""
+                            ]
+                          },
+                          "holder_person_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "",
+                              null
+                            ]
+                          },
+                          "benefit_condition": {
+                            "type": "string",
+                            "description": "| |\n|---|\n| `death` <br/> DEATH |\n| `disability` <br/> DISABILITY |\n| `unemployment` <br/> UNEMPLOYMENT |\n| `maturity` <br/> MATURITY |",
+                            "enum": [
+                              "death",
+                              "disability",
+                              "unemployment",
+                              "maturity"
+                            ],
+                            "x-enumNames": [
+                              "DEATH",
+                              "DISABILITY",
+                              "UNEMPLOYMENT",
+                              "MATURITY"
+                            ]
+                          },
+                          "type_of_cover": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "| |\n|---|\n| `full` <br/> FULL |\n| `pro_rata` <br/> PRO_RATA |",
+                            "enum": [
+                              "full",
+                              "pro_rata",
+                              null
+                            ],
+                            "x-enumNames": [
+                              "FULL",
+                              "PRO_RATA"
+                            ]
+                          },
+                          "sum_assured": {
+                            "type": "number"
+                          },
+                          "sum_assured_profile": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "| |\n|---|\n| `level` <br/> LEVEL |\n| `linearly_decreasing` <br/> LINEARLY_DECREASING |\n| `annuity_decreasing` <br/> ANNUITY_DECREASING |",
+                            "enum": [
+                              "level",
+                              "linearly_decreasing",
+                              "annuity_decreasing",
+                              null
+                            ],
+                            "x-enumNames": [
+                              "LEVEL",
+                              "LINEARLY_DECREASING",
+                              "ANNUITY_DECREASING"
+                            ]
+                          },
+                          "annuity_percentage": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "minimum": 0
+                          },
+                          "duration_in_months": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "payment_method": {
+                            "type": "string",
+                            "description": "| |\n|---|\n| `lump_sum` <br/> LUMP_SUM |\n| `regular_payments` <br/> REGULAR_PAYMENTS |",
+                            "enum": [
+                              "lump_sum",
+                              "regular_payments"
+                            ],
+                            "x-enumNames": [
+                              "LUMP_SUM",
+                              "REGULAR_PAYMENTS"
+                            ]
+                          },
+                          "definition_of_incapacity": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "| |\n|---|\n| `any_occupation` <br/> ANY_OCCUPATION |\n| `suited_occupation` <br/> SUITED_OCCUPATION |\n| `own_occupation` <br/> OWN_OCCUPATION |",
+                            "enum": [
+                              "any_occupation",
+                              "suited_occupation",
+                              "own_occupation",
+                              null
+                            ],
+                            "x-enumNames": [
+                              "ANY_OCCUPATION",
+                              "SUITED_OCCUPATION",
+                              "OWN_OCCUPATION"
+                            ]
+                          },
+                          "deferred_period_in_days": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 0
+                          },
+                          "is_indexed": {
+                            "type": [
+                              "boolean",
+                              "null"
+                            ]
+                          },
+                          "benefit_duration_in_months": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 1
+                          },
+                          "has_conditional_one_time_benefit": {
+                            "type": [
+                              "boolean",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "insured_person_id",
+                          "benefit_condition",
+                          "sum_assured",
+                          "duration_in_months",
+                          "payment_method"
+                        ]
+                      }
+                    },
+                    "premium_agreements": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "description": "| |\n|---|\n| `fixed` <br/> FIXED |\n| `variable` <br/> VARIABLE |",
+                            "enum": [
+                              "fixed",
+                              "variable"
+                            ],
+                            "x-enumNames": [
+                              "FIXED",
+                              "VARIABLE"
+                            ]
+                          },
+                          "recurrence": {
+                            "type": "string",
+                            "description": "| |\n|---|\n| `monthly` <br/> MONTHLY |\n| `two-monthly` <br/> TWO_MONTHLY |\n| `quarterly` <br/> QUARTERLY |\n| `half-yearly` <br/> HALF_YEARLY |\n| `annually` <br/> ANNUALLY |\n| `one-off` <br/> ONE_OFF |",
+                            "enum": [
+                              "monthly",
+                              "two-monthly",
+                              "quarterly",
+                              "half-yearly",
+                              "annually",
+                              "one-off"
+                            ],
+                            "x-enumNames": [
+                              "MONTHLY",
+                              "TWO_MONTHLY",
+                              "QUARTERLY",
+                              "HALF_YEARLY",
+                              "ANNUALLY",
+                              "ONE_OFF"
+                            ]
+                          },
+                          "amount": {
+                            "type": "number"
+                          },
+                          "duration_in_months": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 1
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "recurrence",
+                          "amount"
+                        ]
+                      }
+                    },
+                    "damages": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "accelerate_id": {
+                            "type": "string",
+                            "maxLength": 64
+                          },
+                          "dossierdata_id": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "reporter_person_id": {
+                            "type": "string",
+                            "enum": [
+                              ""
+                            ]
+                          },
+                          "cause": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "notes": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "date_reported": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?$"
+                          },
+                          "date_created": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?$"
+                          },
+                          "is_closed": {
+                            "type": "boolean"
+                          },
+                          "date_closed": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?$"
+                          }
+                        },
+                        "required": [
+                          "accelerate_id",
+                          "reporter_person_id",
+                          "date_created",
+                          "is_closed"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "accelerate_id",
+                    "accelerate_product_id",
+                    "insurer",
+                    "policy_number",
+                    "branche_code",
+                    "date_start",
+                    "state_code"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "dossier",
+              "persons"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "DossierUpsertRequest"
+      },
+      "RejectTenantProvisioningRequest": {
+        "type": "object",
+        "description": "Validates an internal rejection of a tenant provisioning request. The reason is required: it is\nstored on the request as the audit trail and is forwarded to Accelerate as the error message of\nthe rejected webhook, so an empty reason would leave the partner without an explanation.",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "RejectTenantProvisioningRequest"
+      },
+      "StoreTenantProvisioningRequest": {
+        "type": "object",
+        "description": "Validates an Accelerate tenant provisioning request.\n\nThe organisation.* rules mirror the tenant_resource column limits (191). Only the name is\nrequired: Accelerate's licence model guarantees little beyond a name and the domain, and the\ndomain is carried by the top-level accelerate_domain field.\n\naccelerate_tenant_uri is optional: Accelerate does not always know the URI of the tenant it is\nrequesting an environment for, and it can be resolved afterwards from the Accelerate tenant id.\naccelerate_domain is what identifies the organisation in this flow, so that one stays required.\n\nThe requested_by.* limits are deliberately tighter than the users table allows, because\nTenantCreateService::createDefaultUser() validates the primary user with email max 100 and\nfirst_name/last_name max 150, and SILENTLY skips creating the user when that validation fails.\nThe tenant would then exist without a primary user and without any error surfacing. Validating\nup front is the only way to prevent that. The users.* entries carry the same limits: they go\nthrough the same users table.\n\nThe hdn.* block is the HDN setup Accelerate asks for. Only node_number, kvk_number and\nofficial_company_name have a destination in DossierData (the tenant's hdn_configurations row);\nsender_name and forward_messages are stored for the reviewer and reported back as warnings.\n\nRoles are deliberately absent from the contract: the requester becomes the tenant's first\nadministrator, every other user starts with the default (least privileged) role, and an admin\npromotes people by hand. A finer-grained mapping can come later.",
+        "properties": {
+          "accelerate_tenant_uri": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 255
+          },
+          "accelerate_domain": {
+            "type": "string",
+            "description": "The Accelerate domain is unique on their side and becomes the tenant's subdomain\n(first label, normalised). Required and at least two characters: without a usable\ndomain there is nothing to claim, and the request would only ever fail at approval\ntime instead of up front.",
+            "minLength": 2,
+            "maxLength": 191
+          },
+          "organisation": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 191
+              },
+              "email": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "email",
+                "maxLength": 191
+              },
+              "kvk": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 191
+              },
+              "phone": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 191
+              },
+              "postal_address": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 191
+              },
+              "postal_address_number": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 191
+              },
+              "postal_address_extension": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 191
+              },
+              "postal_code": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 191
+              },
+              "postal_city": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 191
+              },
+              "postal_country": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 191
+              }
+            },
+            "required": [
+              "name"
+            ]
+          },
+          "requested_by": {
+            "type": "object",
+            "properties": {
+              "acc_user_id": {
+                "type": "integer"
+              },
+              "first_name": {
+                "type": "string",
+                "maxLength": 150
+              },
+              "last_name": {
+                "type": "string",
+                "maxLength": 150
+              },
+              "email": {
+                "type": "string",
+                "format": "email",
+                "maxLength": 100
+              }
+            },
+            "required": [
+              "acc_user_id",
+              "first_name",
+              "last_name",
+              "email"
+            ]
+          },
+          "hdn": {
+            "type": "object",
+            "properties": {
+              "node_number": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 35
+              },
+              "kvk_number": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "official_company_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 191
+              },
+              "sender_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 191
+              },
+              "forward_messages": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              }
+            }
+          },
+          "users": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "acc_user_id": {
+                  "type": "integer"
+                },
+                "first_name": {
+                  "type": "string",
+                  "maxLength": 150
+                },
+                "last_name": {
+                  "type": "string",
+                  "maxLength": 150
+                },
+                "email": {
+                  "type": "string",
+                  "format": "email",
+                  "maxLength": 100
+                },
+                "phone": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 50
+                }
+              },
+              "required": [
+                "acc_user_id",
+                "first_name",
+                "last_name",
+                "email"
+              ]
+            },
+            "maxItems": 50
+          }
+        },
+        "required": [
+          "accelerate_domain",
+          "organisation",
+          "requested_by"
+        ],
+        "title": "StoreTenantProvisioningRequest"
+      },
+      "StoreUserProvisioningRequest": {
+        "type": "object",
+        "description": "Validates an Accelerate user provisioning request. The nested user.* rules mirror the users\ntable column limits (first_name/last_name 150, email 100, phone 50). phone is optional; the\nremaining user fields are required. The service reads the validated payload and applies the\ntenant's provisioning profile.\n\nThere is no idempotency key in the contract: Accelerate identifies its request by the\n`request_id` in the response, and the retry guard runs on acc_user_id.",
+        "properties": {
+          "acc_user_id": {
+            "type": "integer"
+          },
+          "user": {
+            "type": "object",
+            "properties": {
+              "first_name": {
+                "type": "string",
+                "maxLength": 150
+              },
+              "last_name": {
+                "type": "string",
+                "maxLength": 150
+              },
+              "email": {
+                "type": "string",
+                "format": "email",
+                "maxLength": 100
+              },
+              "phone": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 50
+              }
+            },
+            "required": [
+              "first_name",
+              "last_name",
+              "email"
+            ]
+          }
+        },
+        "required": [
+          "acc_user_id",
+          "user"
+        ],
+        "title": "StoreUserProvisioningRequest"
+      },
+      "TenantConnectRequest": {
+        "type": "object",
+        "properties": {
+          "accelerate_tenant_uri": {
+            "type": "string",
+            "examples": [
+              "https://accelerate.nl/tenants/44995"
+            ],
+            "maxLength": 255
+          },
+          "code": {
+            "type": "string",
+            "examples": [
+              "7Qk2XmPz9ArT4Wd1"
+            ]
+          },
+          "accelerate_domain": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "examples": [
+              "upcoming"
+            ]
+          }
+        },
+        "required": [
+          "accelerate_tenant_uri",
+          "code"
+        ],
+        "title": "TenantConnectRequest"
+      },
+      "TenantLookupRequest": {
+        "type": "object",
+        "description": "Validates an Accelerate tenant lookup. The scope is enforced by CheckClientCredentials on the\nroute, so this request only shapes the payload. The chamber of commerce number is optional\nbecause Accelerate's licence model does not guarantee one; without it the lookup can only report\nwhether the caller's own Accelerate tenant is already connected.",
+        "properties": {
+          "accelerate_tenant_uri": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "kvk": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 191
+          }
+        },
+        "required": [
+          "accelerate_tenant_uri"
+        ],
+        "title": "TenantLookupRequest"
+      },
+      "UserConnectRequest": {
+        "type": "object",
+        "properties": {
+          "acc_user_id": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "acc_user_id",
+          "code"
+        ],
+        "title": "UserConnectRequest"
+      },
+      "UserConnectRequestRequest": {
+        "type": "object",
+        "description": "Validates a request to send an Accelerate connect invitation. An invitation creates no request\nrecord and is safe to repeat, so there is nothing to deduplicate and no idempotency key in the\ncontract.",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "acc_user_id": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "email",
+          "acc_user_id"
+        ],
+        "title": "UserConnectRequestRequest"
+      },
+      "UserDeprovisionRequest": {
+        "type": "object",
+        "description": "Validates an Accelerate deprovision request. The target user is resolved server-side from the\nconnection keyed by acc_user_id, never from the payload; reason is an optional audit note.",
+        "properties": {
+          "acc_user_id": {
+            "type": "integer"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "acc_user_id"
+        ],
+        "title": "UserDeprovisionRequest"
+      },
+      "UserLookupRequest": {
+        "type": "object",
+        "description": "Validates an Accelerate user lookup. The scope is enforced by CheckClientCredentials on the\nroute, so this request only shapes the payload.",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "acc_user_id": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "email",
+          "acc_user_id"
+        ],
+        "title": "UserLookupRequest"
+      },
+      "ValidateSsoTokenRequest": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "ValidateSsoTokenRequest"
+      }
+    },
+    "responses": {
+      "ValidationException": {
+        "description": "Validation error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean",
+                  "description": "Always false. Present so a client can branch on the envelope alone.",
+                  "enum": [
+                    false
+                  ]
+                },
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "Repeats the HTTP status code, except on a validation failure raised by the framework, where it is 0."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human readable description of the failure. Intended for logs and support, not for matching on: the wording is not part of the contract and is partly localised."
+                    },
+                    "errors": {
+                      "type": "object",
+                      "description": "The validation messages, keyed by input field.",
+                      "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "errors"
+                  ]
+                }
+              },
+              "required": [
+                "success",
+                "error"
+              ]
+            }
+          }
+        }
+      },
+      "AuthorizationException": {
+        "description": "Authorization error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean",
+                  "description": "Always false. Present so a client can branch on the envelope alone.",
+                  "enum": [
+                    false
+                  ]
+                },
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "Repeats the HTTP status code, except on a validation failure raised by the framework, where it is 0.",
+                      "enum": [
+                        403
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human readable description of the failure. Intended for logs and support, not for matching on: the wording is not part of the contract and is partly localised."
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
+                }
+              },
+              "required": [
+                "success",
+                "error"
+              ]
+            }
+          }
+        }
+      },
+      "ModelNotFoundException": {
+        "description": "Not found",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean",
+                  "description": "Always false. Present so a client can branch on the envelope alone.",
+                  "enum": [
+                    false
+                  ]
+                },
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "Repeats the HTTP status code, except on a validation failure raised by the framework, where it is 0.",
+                      "enum": [
+                        404
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human readable description of the failure. Intended for logs and support, not for matching on: the wording is not part of the contract and is partly localised."
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
+                }
+              },
+              "required": [
+                "success",
+                "error"
+              ]
+            }
+          }
+        }
+      },
+      "AuthenticationException": {
+        "description": "Unauthenticated",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean",
+                  "description": "Always false. Present so a client can branch on the envelope alone.",
+                  "enum": [
+                    false
+                  ]
+                },
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "Repeats the HTTP status code, except on a validation failure raised by the framework, where it is 0.",
+                      "enum": [
+                        401
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human readable description of the failure. Intended for logs and support, not for matching on: the wording is not part of the contract and is partly localised."
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
+                }
+              },
+              "required": [
+                "success",
+                "error"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}
