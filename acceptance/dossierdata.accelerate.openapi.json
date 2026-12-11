@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DossierData Accelerate API",
-    "version": "2026.12.09-7f2c0412d6",
+    "version": "2026.12.11-535d9c6542",
     "description": "Endpoints DossierData exposes to Accelerate. Tenant endpoints are served from the customer subdomain, management endpoints from the main domain; each operation names the host it belongs to. Authentication is OAuth client_credentials and every endpoint states the scopes its token has to carry."
   },
   "servers": [
@@ -2740,7 +2740,10 @@
                             "minimum": 0
                           },
                           "duration_in_months": {
-                            "type": "integer",
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
                             "minimum": 1
                           },
                           "payment_method": {
@@ -2804,7 +2807,6 @@
                           "insured_person_id",
                           "benefit_condition",
                           "sum_assured",
-                          "duration_in_months",
                           "payment_method"
                         ]
                       }
