@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DossierData Accelerate API",
-    "version": "2026.12.11-535d9c6542",
+    "version": "2026.12.14-e86ff37ef0",
     "description": "Endpoints DossierData exposes to Accelerate. Tenant endpoints are served from the customer subdomain, management endpoints from the main domain; each operation names the host it belongs to. Authentication is OAuth client_credentials and every endpoint states the scopes its token has to carry."
   },
   "servers": [
@@ -2747,11 +2747,15 @@
                             "minimum": 1
                           },
                           "payment_method": {
-                            "type": "string",
+                            "type": [
+                              "string",
+                              "null"
+                            ],
                             "description": "| |\n|---|\n| `lump_sum` <br/> LUMP_SUM |\n| `regular_payments` <br/> REGULAR_PAYMENTS |",
                             "enum": [
                               "lump_sum",
-                              "regular_payments"
+                              "regular_payments",
+                              null
                             ],
                             "x-enumNames": [
                               "LUMP_SUM",
@@ -2806,8 +2810,7 @@
                         "required": [
                           "insured_person_id",
                           "benefit_condition",
-                          "sum_assured",
-                          "payment_method"
+                          "sum_assured"
                         ]
                       }
                     },
