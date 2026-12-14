@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DossierData",
-    "version": "2026.12.09-7f2c0412d6"
+    "version": "2026.12.14-740568fb33"
   },
   "servers": [
     {
@@ -29853,13 +29853,48 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "success": {
+                          "type": "boolean"
+                        },
+                        "key": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "success",
+                        "key"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "redirect": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "redirect"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
                 }
               }
             }
           },
           "404": {
             "$ref": "#/components/responses/.App.Exceptions.ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#/components/responses/AuthorizationException"
           },
           "401": {
             "$ref": "#/components/responses/AuthenticationException"
@@ -29916,13 +29951,48 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "success": {
+                          "type": "boolean"
+                        },
+                        "key": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "success",
+                        "key"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "redirect": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "redirect"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
                 }
               }
             }
           },
           "404": {
             "$ref": "#/components/responses/.App.Exceptions.ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#/components/responses/AuthorizationException"
           },
           "401": {
             "$ref": "#/components/responses/AuthenticationException"
@@ -29991,13 +30061,48 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "success": {
+                          "type": "boolean"
+                        },
+                        "key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "success",
+                        "key"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "redirect": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "redirect"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
                 }
               }
             }
           },
           "404": {
             "$ref": "#/components/responses/.App.Exceptions.ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#/components/responses/AuthorizationException"
           },
           "401": {
             "$ref": "#/components/responses/AuthenticationException"
@@ -30702,10 +30807,60 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "branches": {
+                          "type": "string"
+                        },
+                        "agencies": {
+                          "type": "string"
+                        },
+                        "productLabels": {
+                          "type": "string"
+                        },
+                        "coverageCodes": {
+                          "type": "string"
+                        },
+                        "packages": {
+                          "type": "string"
+                        },
+                        "mutationCodes": {
+                          "type": "string"
+                        },
+                        "insuranceBranches": {
+                          "type": "string"
+                        },
+                        "premiumMatrices": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "branches",
+                        "agencies",
+                        "productLabels",
+                        "coverageCodes",
+                        "packages",
+                        "mutationCodes",
+                        "insuranceBranches",
+                        "premiumMatrices"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
+          },
+          "404": {
+            "$ref": "#/components/responses/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#/components/responses/AuthorizationException"
           },
           "401": {
             "$ref": "#/components/responses/AuthenticationException"
@@ -30749,10 +30904,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "array",
+                  "items": {}
                 }
               }
             }
+          },
+          "404": {
+            "$ref": "#/components/responses/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#/components/responses/AuthorizationException"
           },
           "401": {
             "$ref": "#/components/responses/AuthenticationException"
@@ -30881,10 +31043,24 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
+          },
+          "404": {
+            "$ref": "#/components/responses/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#/components/responses/AuthorizationException"
           },
           "401": {
             "$ref": "#/components/responses/AuthenticationException"
@@ -30947,6 +31123,9 @@
                 }
               }
             }
+          },
+          "404": {
+            "$ref": "#/components/responses/ModelNotFoundException"
           },
           "401": {
             "$ref": "#/components/responses/AuthenticationException"
@@ -31054,10 +31233,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "array",
+                  "items": {}
                 }
               }
             }
+          },
+          "404": {
+            "$ref": "#/components/responses/ModelNotFoundException"
           },
           "401": {
             "$ref": "#/components/responses/AuthenticationException"
@@ -31113,10 +31296,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "array",
+                  "items": {}
                 }
               }
             }
+          },
+          "404": {
+            "$ref": "#/components/responses/ModelNotFoundException"
           },
           "401": {
             "$ref": "#/components/responses/AuthenticationException"
@@ -31187,10 +31374,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "array",
+                  "items": {}
                 }
               }
             }
+          },
+          "404": {
+            "$ref": "#/components/responses/ModelNotFoundException"
           },
           "401": {
             "$ref": "#/components/responses/AuthenticationException"
@@ -31252,10 +31443,40 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "renderableInputs": {
+                          "type": "string"
+                        },
+                        "overview": {
+                          "type": "string"
+                        },
+                        "form": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "renderableInputs",
+                        "overview",
+                        "form"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
+          },
+          "404": {
+            "$ref": "#/components/responses/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#/components/responses/AuthorizationException"
           },
           "401": {
             "$ref": "#/components/responses/AuthenticationException"
@@ -31329,13 +31550,40 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "renderableInputs": {
+                          "type": "string"
+                        },
+                        "overview": {
+                          "type": "string"
+                        },
+                        "form": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "renderableInputs",
+                        "overview",
+                        "form"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
           },
           "404": {
             "$ref": "#/components/responses/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#/components/responses/AuthorizationException"
           },
           "401": {
             "$ref": "#/components/responses/AuthenticationException"
